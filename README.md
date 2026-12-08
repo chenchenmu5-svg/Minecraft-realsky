@@ -23,7 +23,7 @@ Minecraft Java 版 **26.2 (Fabric)** 的现实时间同步模组。游戏里的�
 1. Java **25**。
 2. Fabric Loader **0.20.x**，Minecraft **26.2**。
 3. Fabric API **0.161.x+26.2**。
-4. 把 `realsky-0.5.4.jar` 放进 `.minecraft/mods/`（无额外前置库）。
+4. 把 `realsky-0.7.1.jar` 放进 `.minecraft/mods/`（无额外前置库）。
 
 单人、局域网、专用服务器都能用；专用服务器只需放同一个 jar。
 
@@ -134,7 +134,7 @@ target = floorMod(realSecondOfDay - 21600, 86400) * 24000 / 86400
 
 ### 写一个附属包
 
-1. 编译期把 `realsky-0.5.4.jar` 当 `compileOnly`，不要打包进去。完整 API 说明见 [`docs/ADDON_DEVELOPER_API.md`](docs/ADDON_DEVELOPER_API.md)。
+1. 编译期把 `realsky-0.7.1.jar` 当 `compileOnly`，不要打包进去。完整 API 说明见 [`docs/ADDON_DEVELOPER_API.md`](docs/ADDON_DEVELOPER_API.md)。
 2. 实现 `com.realsky.api.RealSkyExtension`：
 
 ```java
@@ -191,6 +191,33 @@ public final class MyExtension implements RealSkyExtension {
 自检：把 `build.gradle` 里 `loom.runs.server` 的 `property "realsky.envtest", "true"` 打开，跑 `gradle :runServer`，会逐条打印环境状态机与注册表规则的结果。
 
 ## V0.5 环境层（积水 / 落叶 / 下水道 / 扫帚）
+
+### 0.7.1 连接对齐修正 / 水源吸入 / 气象探测站 / 面板关闭修复
+
+- **致命面板关闭修复**：在游戏内右键风向标或管道管理方块后，点返回按钮或按 ESC 不再直接蹦到主菜单；现在会正常回到游戏界面，只有在标题页打开设置时才返回标题。
+- **管件放置自动对齐（楼梯式）**：新放下的直管道会继承相邻管件的走向轴向与朝向，顺着原有管路接出去，而不是横在半路；管件不再依赖实体支撑，水流灌入或邻接刷新时不会被顶掉 / 冲跑。
+- **端口几何对齐**：三通下探腿、四通中心实心块、各接头端口统一延伸到方块面，相邻管件截面平齐，消除口不对口、错位断口。
+- **吸水真正消除水源**：链条吸水时会把吸入半径内的原版水源方块一并移除（只抽静态水源，不抽流动水，避免抽干河湖出口）；本模组积攒的地面积水照常抽走。
+- **降雨机制修复**：此前单机下天气同步被一个旧的 Beta 开关挡住，导致下雨判定与地面积水一直不生效；现已放开，下雨时周边正常积水并被管道抽走。
+- **管理方块贴图补全**：重绘不透明金属机身与面板贴图，消除原先贴图透明角落透出的空气层。
+- **新增气象探测站**：底座 + 雷达碟造型方块。放置后接上红石信号即开始探测；右键读取当前天气（晴 / 雨 / 雷暴、降雨强度、风速）；手持扳手右键查看探测范围（1000 格）。
+
+### 0.7.0 扳手检视 / 蓝图预设建造 / 管道管理方块 / 模型衔接修正
+
+- **管道扳手**：手持扳手时，附近管件的每个接口都会被标记——已接管件显示绿色标记，敞开的端口冒出沿方向外飘的火花，堵塞口冒烟，方便看清每条管路的朝向与衔接。
+- **蓝图 1 / 2 / 3 号**：官方预设管件蓝图物品。手持蓝图对准地面会显示投影；第一次右键锁定放置锚点，第二次右键确认建造，服务器校验空地后一次性把整条预设管路放下。1 号竖直下行、2 号水平东向、3 号 L 形转角。
+- **管道管理方块**：放在井盖或任意管件旁边，右键打开连接详情面板，沿整条连接链逐件列出材质、管件类型、相邻件数、出口路线，以及持水 / 堵塞 / 是否已接通出口等状态。
+- **模型衔接修正**：弯头、三通、四通、出口、井盖的几何统一到与直管道相同的 4px 管壁网格（外环 4..12、镂空 6..10），端口截面与相邻管道对齐，消除原先上下 2px 的缝隙与突兀断口。
+
+### 0.6.0 管件链式连接 / 管内输水 / 水层覆盖模型 / 滞留衰减
+
+- **全管件统一放置与连接**：除风向标外，井盖、管道、弯头、三通、四通、出口共用同一套放置规则；点击的面决定横竖轴向，水平朝向会自动对齐已经相邻的管件；支撑与连接方向从原来的四向扩展到**全部六向**（上 / 下 / 四侧）。
+- **链式出口探测**：沿相连管件做广度优先遍历，找到末端真正接到炼药锅、河湖或海洋的出口件；只有连成一条链且末端存在可用出口时，链条才会持续把水吸进管内。
+- **双路吸水**：当下正在下雨，或周边半径内检测到原生水体 / 本模组积攒的地面积水，链条就持续吸水；水在出口件处排出，伴随滴水 / 溅水粒子与滴水音效。
+- **管内水层模型**：通水管件的空腔内显示一块缩放至镂空尺寸的半透明水层（共享 `pipe_water` 覆盖模型，随 `watered` 块状态开关），管内另有滴水粒子表现。
+- **雨停滞留**：雨停或周边水消失后，管内水不会立刻清空，先保留约 **2.5 秒**（50 tick）再逐格消退，避免水膜瞬隐。
+- **状态同步与持久化**：新增 `watered` 块状态标记，随持水情况同步到客户端；存档持久化管内水量与滞留倒计时，重载世界不丢。
+- **修复**：管件放置后主动刷新邻接、六向支撑判定、相邻管件朝向对齐；堵塞口依旧停止吸水并回积落叶水。
 
 ### 0.5.4 管件连接 / 横竖放置 / 四通接头 / 风向标数据面板
 
@@ -302,7 +329,7 @@ public final class MyExtension implements RealSkyExtension {
 
 ## 真实管理
 
-`realsky-admin-0.5.4.jar`，官方附属包，独立于内核：
+`realsky-admin-0.7.1.jar`，官方附属包，独立于内核：
 
 - 自身走标准注册流程（ID `realsky-admin`，标 `official`），和第三方没有特殊通道。
 - 只用"读注册表"这一个能力，不监听事件、不叠加渲染、不碰天气。
@@ -341,8 +368,8 @@ export JAVA_HOME=/path/to/jdk-25
 
 产物两个：
 
-- `build/libs/realsky-0.5.4.jar` 内核
-- `build/libs/realsky-admin-0.5.4.jar` 官方附属包《真实管理》
+- `build/libs/realsky-0.7.1.jar` 内核
+- `build/libs/realsky-admin-0.7.1.jar` 官方附属包《真实管理》
 
 `gradle.properties`：
 
@@ -366,7 +393,7 @@ gradle :runServer
 ```
 [RealSky] First launch defaults applied: country CN, zone Asia/Shanghai (1 zones in catalog)
 [RealSky] Settings ready - zone Asia/Shanghai, enabled true, HUD true
-[RealSky] RealSky 0.5.4 ready - the world clock now follows the real 24 hour day.
+[RealSky] RealSky 0.7.1 ready - the world clock now follows the real 24 hour day.
 [RealSky] [clock] zone=Asia/Shanghai worldTick=-6124 target=17876.6 delta=0.62 rate=0.01904 (vanilla=1.0)
 ```
 
